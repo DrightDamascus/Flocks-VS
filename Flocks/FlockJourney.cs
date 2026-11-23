@@ -95,7 +95,7 @@ namespace Flocks
 
         private void Step(Trip t)
         {
-            if (t.Plr.ConnectionState != EnumClientState.Playing || !camera.Watching(t.Plr)) { Cancel(t.Plr); return; }
+            if (!Players.Playing(t.Plr) || !camera.Watching(t.Plr)) { Cancel(t.Plr); return; }
             var members = Members(t.Id);
             if (members.Count == 0)
             {

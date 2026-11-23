@@ -112,7 +112,7 @@ namespace Flocks
             plr.ServerData.CustomPlayerData.Remove(HomeKey);
             SetMode(plr, home.Mode, home.FreeMove, home.NoClip);
             plr.Entity.TeleportToDouble(home.Pos.X, home.Pos.Y, home.Pos.Z);
-            if (plr.ConnectionState == EnumClientState.Playing) channel.SendPacket(new FlockCamPacket { Stop = true }, plr);
+            if (Players.Playing(plr)) channel.SendPacket(new FlockCamPacket { Stop = true }, plr);
             return true;
         }
 

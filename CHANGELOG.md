@@ -10,6 +10,17 @@ code is written against the base game's API. No other mod's code or assets ship 
 Cages and Scarecrow support are compatibility patches that apply only when those mods are installed. Outside
 contributions: the Biomes realm data (Hydromancerx, see 0.20.1) and the sound recordings, credited in CREDITS.md.
 
+## 0.22.2
+A server error fix.
+- Fix: a player who was joining or leaving (still listed online but without world data) made the migration planner
+  throw every second, filling the server log (found by a player). The game throws just from reading such a player's
+  entity, so a null check couldn't catch it. Every loop over online players now skips such a player (Players.cs).
+
+## 0.22.1
+A packaging fix; the mod itself is unchanged from 0.22.0.
+- Fix: the release zip stored its paths with backslashes, so it unpacked wrongly on macOS and Linux (found by a player).
+  Every earlier zip has this; build_zip.ps1 now writes forward slashes.
+
 ## 0.22.0
 An overhaul, so a minor version of its own (0.21.x stays for small patches).
 - Art pass: every bird's texture repainted in vanilla's manner (soft clouds, grain, ragged edges, visible feathers),

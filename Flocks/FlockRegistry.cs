@@ -245,7 +245,7 @@ namespace Flocks
             double cx = members.Average(m => m.e.Pos.X), cy = members.Average(m => m.e.Pos.Y), cz = members.Average(m => m.e.Pos.Z);
             var centre = new Vec3d(cx, cy, cz);
             // a player watching a flock (FlockCamera) counts as being where they will be put back
-            var players = sapi.World.AllOnlinePlayers.Where(p => p.Entity != null).ToList();
+            var players = sapi.World.AllOnlinePlayers.Where(Players.Playing).ToList();
             if (players.Any(p => FlockCamera.Where(p).HorizontalSquareDistanceTo(centre.X, centre.Z) < DepartRange * DepartRange)) return;
 
             var f = Get(id);

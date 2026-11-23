@@ -230,7 +230,7 @@ namespace Flocks
                 var code = sp.LandedEntityCode;
                 var birds = sapi.World.LoadedEntities.Values.Where(e => e.Alive && e.Code.Equals(code)).ToList();
                 sb.Append($"\nLoaded {sp.Name ?? sp.Code}: {birds.Count}");
-                foreach (var plr in sapi.World.AllOnlinePlayers.Where(p => p.Entity != null))
+                foreach (var plr in sapi.World.AllOnlinePlayers.Where(Players.Playing))
                 {
                     var where = plr.Entity.Pos;
                     int near = birds.Count(e => e.Pos.HorDistanceTo(where.XYZ) <= Cfg.NearbyRadius);

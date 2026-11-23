@@ -1,7 +1,11 @@
 # Handoff
 
 Where Flocks stands and what comes next, for whoever picks it up (a new session, or Dright after a break).
-Last updated 2026-10-23. Committed through 0.22.0 (released 2026-10-23, tag v0.22.0, on top of v0.21.3): the art pass,
+Last updated 2026-11-23. Committed through 0.22.2 (tag v0.22.2): a fix for a server log flooded with errors from
+Migration when a player is listed online without world data (joining or leaving; Players.cs guards every online-player
+loop), untested on a real server, plus 0.22.1's forward slashes in the release zip paths (Mac and Linux; 0.22.1 was released
+but not committed on its own). Crow Bros support: Ogdred agreed 2026-11-23, not built yet.
+0.22.0 (released 2026-10-23, tag v0.22.0, on top of v0.21.3): the art pass,
 the rewrite of the unrecorded code, passing flocks that are real birds near players (huntable; a player with a firearms
 mod asked), lower bird health in line with vanilla, and plucked Butchering carcasses. The full engine suite passed (223
 checks) before the health and carcass changes, which are data and generated models (not rerun, Dright's call).

@@ -58,7 +58,7 @@ namespace Flocks
         {
             foreach (IServerPlayer plr in sapi.World.AllOnlinePlayers)
             {
-                if (plr.Entity == null || plr.ConnectionState != EnumClientState.Playing) continue;
+                if (!Players.Playing(plr)) continue;
                 if (FlockCamera.Instance?.Watching(plr) == true) continue;   // off following a flock (FlockCamera)
                 var plan = Today(plr);
                 if (cfg.AutoMigration) Run(plr, plan);

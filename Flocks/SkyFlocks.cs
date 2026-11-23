@@ -109,7 +109,7 @@ namespace Flocks
         {
             var list = new List<Vec3d>();
             foreach (IServerPlayer p in sapi.World.AllOnlinePlayers)
-                if (p.Entity != null && p.ConnectionState == EnumClientState.Playing) list.Add(p.Entity.Pos.XYZ);
+                if (Players.Playing(p)) list.Add(p.Entity.Pos.XYZ);
             foreach (var t in EntityBehaviorBird.TestPlayers) if (t != null && t.Alive) list.Add(t.Pos.XYZ);
             return list;
         }
@@ -249,7 +249,7 @@ namespace Flocks
             var c = f.Centre;
             foreach (IServerPlayer p in sapi.World.AllOnlinePlayers)
             {
-                if (p.Entity == null || p.ConnectionState != EnumClientState.Playing) continue;
+                if (!Players.Playing(p)) continue;
                 double dx = p.Entity.Pos.X - c.X, dz = p.Entity.Pos.Z - c.Z;
                 if (dx * dx + dz * dz < SendRange * SendRange) yield return p;
             }

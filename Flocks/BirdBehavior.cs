@@ -170,7 +170,7 @@ namespace Flocks
             if (!entity.World.AssetManager.Exists(new AssetLocation(caged))) return;
             foreach (var p in entity.World.AllOnlinePlayers)
             {
-                var slot = p.Entity?.RightHandItemSlot;
+                var slot = Players.EntityOf(p)?.RightHandItemSlot;
                 var attrs = slot?.Itemstack?.Attributes;
                 if (attrs == null || p.Entity.Pos.DistanceTo(entity.Pos) > 12 || attrs.GetString("capturedEntityShape") != plain) continue;
                 attrs.SetString("capturedEntityShape", caged);
@@ -556,7 +556,7 @@ namespace Flocks
             }
             foreach (var p in entity.World.AllOnlinePlayers)
             {
-                var ep = p.Entity;
+                var ep = Players.EntityOf(p);
                 if (ep == null || !ep.Alive || ep.Pos.Dimension != entity.Pos.Dimension) continue;
                 var mode = p.WorldData?.CurrentGameMode;
                 if (mode == EnumGameMode.Creative || mode == EnumGameMode.Spectator) continue;
