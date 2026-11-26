@@ -1,5 +1,10 @@
 # Credits
 
+## Translations (Flocks/assets/flocks/lang)
+| File | Language | Translator |
+|---|---|---|
+| uk.json | Ukrainian | DeanBro |
+
 ## Sounds (Flocks/assets/flocks/sounds)
 All clips were cut from the recordings below, mixed to mono, high-passed at 120 Hz, faded at the ends, loudness/peak
 normalized and encoded as Ogg Vorbis (the duck and heron clips high-passed at 150 Hz, the eagle's and the gull's at

@@ -53,13 +53,16 @@ namespace Flocks
         private Shape shape;
         private readonly Dictionary<string, ShapeElement> byName = new();
         private readonly Dictionary<string, Rot> baseRot = new();
+        private readonly Dictionary<string, (double[] from, double[] to)> baseBox = new();
         /// <summary>Largest width of any baked pose (wingspan, or body length if larger), in blocks before BirdScale.</summary>
         public float Span { get; private set; }
 
+        /// <summary>An element's rotation (degrees) and, from an animation, its offset (voxels, as the game's
+        /// keyframes give them).</summary>
         private struct Rot
         {
-            public double X, Y, Z;
-            public Rot(double x, double y, double z) { X = x; Y = y; Z = z; }
+            public double X, Y, Z, OX, OY, OZ;
+            public Rot(double x, double y, double z, double ox = 0, double oy = 0, double oz = 0) { X = x; Y = y; Z = z; OX = ox; OY = oy; OZ = oz; }
         }
 
         public void Load()
@@ -87,15 +90,23 @@ namespace Flocks
             {
                 // the atlas adds "textures/" and ".png" itself, so keep the bare path for it and only check the full one
                 var loc = given.Clone();
+                // a shape names its textures without a domain, which reads as "game": another mod's shape (Crow Bros)
+                // means its own domain
+                if (!capi.Assets.Exists(TexFile(loc)) && path.Domain != loc.Domain && capi.Assets.Exists(TexFile(new AssetLocation(path.Domain, loc.Path))))
+                    loc = new AssetLocation(path.Domain, loc.Path);
                 if (!capi.Assets.Exists(TexFile(loc)) && texOverride != null) loc = new AssetLocation("game", texOverride);
                 if (!capi.Assets.Exists(TexFile(loc))) { capi.Logger.Warning("[Flocks] {0}: texture '{1}' missing at {2}", name, code, TexFile(loc)); return false; }
                 textures[code] = loc;
             }
             // one shape object for every pose: each bake sets absolute rotations (base + animation), so nothing accumulates
             shape = baseShape;
-            byName.Clear(); baseRot.Clear(); Span = 0;
+            byName.Clear(); baseRot.Clear(); baseBox.Clear(); Span = 0;
             IndexElements(shape.Elements);
-            foreach (var kv in byName) baseRot[kv.Key] = new Rot(kv.Value.RotationX, kv.Value.RotationY, kv.Value.RotationZ);
+            foreach (var kv in byName)
+            {
+                baseRot[kv.Key] = new Rot(kv.Value.RotationX, kv.Value.RotationY, kv.Value.RotationZ);
+                baseBox[kv.Key] = ((double[])kv.Value.From.Clone(), (double[])kv.Value.To.Clone());
+            }
             Animation flap = AnimationByCode(baseShape, flapCode), soar = AnimationByCode(baseShape, soarCode);
             Flap = BakeCycle(flap, FlapFrames);
             Soar = BakeCycle(soar, SoarFrames);
@@ -123,7 +134,8 @@ namespace Flocks
             return meshes;
         }
 
-        /// <summary>Animation rotation per element at a (fractional) frame; elements the animation never touches are left out.</summary>
+        /// <summary>Animation rotation and offset per element at a (fractional) frame; elements the animation never
+        /// touches are left out.</summary>
         private Dictionary<string, Rot> Pose(Animation anim, float frame)
         {
             var pose = new Dictionary<string, Rot>();
@@ -140,7 +152,8 @@ namespace Flocks
             foreach (var k in names)
             {
                 a.TryGetValue(k, out var p); b.TryGetValue(k, out var q);
-                pose[k] = new Rot(p.X + (q.X - p.X) * w, p.Y + (q.Y - p.Y) * w, p.Z + (q.Z - p.Z) * w);
+                pose[k] = new Rot(p.X + (q.X - p.X) * w, p.Y + (q.Y - p.Y) * w, p.Z + (q.Z - p.Z) * w,
+                                  p.OX + (q.OX - p.OX) * w, p.OY + (q.OY - p.OY) * w, p.OZ + (q.OZ - p.OZ) * w);
             }
             return pose;
         }
@@ -149,9 +162,12 @@ namespace Flocks
         {
             foreach (var kv in byName)
             {
-                var r = baseRot[kv.Key];
-                if (pose.TryGetValue(kv.Key, out var d)) r = new Rot(r.X + d.X, r.Y + d.Y, r.Z + d.Z);
-                kv.Value.RotationX = r.X; kv.Value.RotationY = r.Y; kv.Value.RotationZ = r.Z;
+                var r = baseRot[kv.Key]; var (from, to) = baseBox[kv.Key];
+                pose.TryGetValue(kv.Key, out var d);
+                kv.Value.RotationX = r.X + d.X; kv.Value.RotationY = r.Y + d.Y; kv.Value.RotationZ = r.Z + d.Z;
+                // an offset moves the box (and its children) as the game's animator does, its rotation origin staying put
+                kv.Value.From = new[] { from[0] + d.OX, from[1] + d.OY, from[2] + d.OZ };
+                kv.Value.To = new[] { to[0] + d.OX, to[1] + d.OY, to[2] + d.OZ };
             }
             capi.Tesselator.TesselateShape("flocks-" + species, shape, out MeshData mesh, this);
             mesh.Translate(-0.5f, 0, -0.5f);
@@ -177,16 +193,26 @@ namespace Flocks
             }
         }
 
-        /// <summary>Cyclic Catmull-Rom through the keyframes that mention this element, so motion eases through each key.</summary>
+        /// <summary>Cyclic Catmull-Rom through the keyframes that mention this element, so motion eases through each key.
+        /// Rotation and offset each run through the keyframes that set them (Crow Bros' crow moves parts by offset).</summary>
         private static bool Sample(Animation anim, string name, float frame, out Rot r)
         {
-            r = default;
-            // the keyframes that rotate this element, in frame order
+            bool rot = Channel(anim, name, frame, e => e.RotationX, e => e.RotationY, e => e.RotationZ, out double x, out double y, out double z);
+            bool off = Channel(anim, name, frame, e => e.OffsetX, e => e.OffsetY, e => e.OffsetZ, out double ox, out double oy, out double oz);
+            r = new Rot(x, y, z, ox, oy, oz);
+            return rot || off;
+        }
+
+        private static bool Channel(Animation anim, string name, float frame, System.Func<AnimationKeyFrameElement, double?> fx,
+            System.Func<AnimationKeyFrameElement, double?> fy, System.Func<AnimationKeyFrameElement, double?> fz, out double x, out double y, out double z)
+        {
+            x = y = z = 0;
+            // the keyframes that set this channel of this element, in frame order
             var byFrame = new List<(float f, AnimationKeyFrameElement e)>();
             foreach (var kf in anim.KeyFrames)
             {
                 if (kf.Elements == null || !kf.Elements.TryGetValue(name, out var el) || el == null) continue;
-                if (el.RotationX == null && el.RotationY == null && el.RotationZ == null) continue;
+                if (fx(el) == null && fy(el) == null && fz(el) == null) continue;
                 byFrame.Add((kf.Frame, el));
             }
             if (byFrame.Count == 0) return false;
@@ -200,9 +226,9 @@ namespace Flocks
             float span = byFrame[(i + 1) % c].f - byFrame[i].f; if (span <= 0) span += n;
             float t = frame - byFrame[i].f; if (t < 0) t += n;
             float w = GameMath.Clamp(t / span, 0, 1);
-            r = new Rot(Spline(k0.RotationX, k1.RotationX, k2.RotationX, k3.RotationX, w),
-                        Spline(k0.RotationY, k1.RotationY, k2.RotationY, k3.RotationY, w),
-                        Spline(k0.RotationZ, k1.RotationZ, k2.RotationZ, k3.RotationZ, w));
+            x = Spline(fx(k0), fx(k1), fx(k2), fx(k3), w);
+            y = Spline(fy(k0), fy(k1), fy(k2), fy(k3), w);
+            z = Spline(fz(k0), fz(k1), fz(k2), fz(k3), w);
             return true;
         }
 

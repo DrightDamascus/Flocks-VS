@@ -1,10 +1,21 @@
 # Handoff
 
 Where Flocks stands and what comes next, for whoever picks it up (a new session, or Dright after a break).
-Last updated 2026-11-23. Committed through 0.22.2 (tag v0.22.2): a fix for a server log flooded with errors from
-Migration when a player is listed online without world data (joining or leaving; Players.cs guards every online-player
-loop), untested on a real server, plus 0.22.1's forward slashes in the release zip paths (Mac and Linux; 0.22.1 was released
-but not committed on its own). Crow Bros support: Ogdred agreed 2026-11-23, not built yet.
+Last updated 2026-11-26. Committed through 0.22.3 (tag v0.22.3): DeanBro's Ukrainian translation (lang/uk.json,
+credited in CHANGELOG, modinfo and CREDITS.md); Crow Bros support (Ogdred agreed 2026-11-23; patches/crowbros.json:
+with his mod (modid crows) installed our ground crows don't spawn, and passing crow groups are drawn with his carrion
+crow shape, far off via BirdMeshes and as real birds with his animations; none of his files ship); crows no longer eat
+crops under cover (EntityBehaviorCorvid.UnderCover: rain map above the crop; a crow on a greenhouse roof pecked crops
+through the glass; engine test "greenhouse"); BirdMeshes bakes animation offsets as well as rotations (his crow
+animates parts by offset; ours use rotation only) and finds another mod's shape textures in its own domain; and the
+fix for 0.22.2's garbled modinfo description. A foraging crow put on a roof by hand stays there pecking at it
+(crows never land on glass by themselves); Dright counts that a non-issue. 0.22.2 before it: the Migration log-flood
+fix (Players.cs guards every online-player loop) and 0.22.1's forward slashes in the release zip paths.
+Natural Fertilizer (xXx_Ape_xXx; requested by
+Hydromancerx) waits for duck domestication: its natfert.defecate behaviour (added to an entity's server behaviors by
+a patch, as it does for hares and Fowl ducks) only runs after the entity is notified "mealEaten" (vanilla trough
+feeding), which our birds never send; it drops into the block below, so mind swimming birds. Edit modinfo.json byte-safely (not PowerShell 5.1
+Get-Content/Set-Content, which misreads UTF-8 without a BOM).
 0.22.0 (released 2026-10-23, tag v0.22.0, on top of v0.21.3): the art pass,
 the rewrite of the unrecorded code, passing flocks that are real birds near players (huntable; a player with a firearms
 mod asked), lower bird health in line with vanilla, and plucked Butchering carcasses. The full engine suite passed (223

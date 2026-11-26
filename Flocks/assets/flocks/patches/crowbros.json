@@ -1,0 +1,55 @@
+// The Crow Bros mod (modid crows, by Ogdred, used with his agreement), applied only when it is installed. On the ground
+// the crows are his: ours no longer spawn. In the sky our passing crow groups keep our flight but are drawn with his
+// carrion crow model (not the hooded one, which his crows.dll picks per crow), both far off (the species file's shapes,
+// baked by BirdMeshes) and as real birds near players (our crow entity, with his animations in place of ours).
+// None of his files ship in Flocks: these name his model and textures, which load from his mod.
+[
+	{
+		"op": "remove",
+		"path": "/server/spawnconditions",
+		"file": "flocks:entities/crow.json",
+		"dependsOn": [ { "modid": "crows" } ]
+	},
+	{
+		"op": "replace",
+		"path": "/client/shape",
+		"value": { "base": "crows:entity/crow" },
+		"file": "flocks:entities/crow.json",
+		"dependsOn": [ { "modid": "crows" } ]
+	},
+	{
+		"op": "replace",
+		"path": "/client/textures",
+		"value": {
+			"crowtxtr": { "base": "crows:entity/crow/crowtxtr" },
+			"crowtxtr2": { "base": "crows:entity/crow/crowtxtr2" },
+			"crowtxtrfethr": { "base": "crows:entity/crow/crowtxtrfethr" },
+			"crowtxtrfethr2": { "base": "crows:entity/crow/crowtxtrfethr2" },
+			"crowtxtrhed": { "base": "crows:entity/crow/crowtxtrhed" }
+		},
+		"file": "flocks:entities/crow.json",
+		"dependsOn": [ { "modid": "crows" } ]
+	},
+	{
+		"op": "replace",
+		"path": "/client/size",
+		"value": 1,
+		"file": "flocks:entities/crow.json",
+		"dependsOn": [ { "modid": "crows" } ]
+	},
+	{ "op": "replace", "path": "/client/animations/0/animation", "value": "idle1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/1/animation", "value": "waddle1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/2/animation", "value": "ground_peck1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/3/animation", "value": "flap1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/4/animation", "value": "glide1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/5/animation", "value": "takeoff1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/6/animation", "value": "land1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{ "op": "replace", "path": "/client/animations/7/animation", "value": "death1", "file": "flocks:entities/crow.json", "dependsOn": [ { "modid": "crows" } ] },
+	{
+		"op": "add",
+		"path": "/shapes/0",
+		"value": { "name": "crowbros-crow", "shape": "crows:shapes/entity/crow.json", "flap": "flap1", "soar": "glide1" },
+		"file": "flocks:config/flocks-species/crow.json",
+		"dependsOn": [ { "modid": "crows" } ]
+	}
+]

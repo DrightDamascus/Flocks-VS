@@ -896,6 +896,32 @@ namespace FlocksTest
                     $"on open ground ({string.Join(" ", crowList.Select(e => $"{e.Pos.X - c.X:0},{e.Pos.Z - c.Z:0}"))})");
                 foreach (var e in crowList) e.Die(EnumDespawnReason.Expire);
             }, 130));
+            List<int> roofedStages = null;
+            int glass = 0;
+            steps.Enqueue(("greenhouse", () =>
+            {
+                // a glass roof 3 up over the first field's bed (and a block round it): crows can't get at what grows under it
+                FlockRegistry.Instance.Calm();
+                var ba = sapi.World.BlockAccessor;
+                glass = sapi.World.GetBlock(new AssetLocation("game", "glass-green"))?.BlockId ?? sapi.World.GetBlock(new AssetLocation("game", "rock-granite")).BlockId;
+                for (int x = f1x - 1; x <= f1x + 5; x++) for (int z = f1z - 1; z <= f1z + 5; z++) ba.SetBlock(glass, new BlockPos(x, y0 + 4, z));
+                roofedStages = CropStages(f1x, f1z);
+                crowList = spawnCrows(crows, (int)c.X, (int)c.Z + 72);
+            }, () =>
+            {
+                if (Elapsed > 2 && Elapsed < 2.6) foreach (var e in crowList) CB(e)?.RaidNow();
+                return Elapsed > 30;
+            }, () =>
+            {
+                var ba = sapi.World.BlockAccessor;
+                var st = CropStages(f1x, f1z);
+                Check(st.SequenceEqual(roofedStages), $"no crop under the glass roof was eaten (stages {string.Join("", roofedStages)} -> {string.Join("", st)})");
+                Check(crowList.Sum(e => CB(e)?.Raids ?? 0) == 0 && crowList.All(e => CB(e)?.Crop == null), "no crow went for them");
+                Check(EntityBehaviorCorvid.UnderCover(ba, new BlockPos(f1x + 2, y0 + 1, f1z + 2)) && !EntityBehaviorCorvid.UnderCover(ba, new BlockPos(f2x + 2, y0 + 1, f2z + 2)),
+                    "the roofed bed counts as under cover, the open one doesn't");
+                foreach (var e in crowList) e.Die(EnumDespawnReason.Expire);
+                for (int x = f1x - 1; x <= f1x + 5; x++) for (int z = f1z - 1; z <= f1z + 5; z++) ba.SetBlock(0, new BlockPos(x, y0 + 4, z));
+            }, 40));
             steps.Enqueue(("scarecrow", () =>
             {
                 FlockRegistry.Instance.Calm();

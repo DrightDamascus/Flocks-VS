@@ -203,7 +203,8 @@ namespace Flocks
         private void TickRaid(float dt, double now, ref double speedNow)
         {
             var pos = entity.Pos;
-            if (Stage(entity.World.BlockAccessor.GetBlock(crop)) < 1 || Scarecrows.Protects(entity.World, crop.ToVec3d().Add(0.5, 0, 0.5), Cfg.ScarecrowRadius))
+            var ba = entity.World.BlockAccessor;
+            if (Stage(ba.GetBlock(crop)) < 1 || UnderCover(ba, crop) || Scarecrows.Protects(entity.World, crop.ToVec3d().Add(0.5, 0, 0.5), Cfg.ScarecrowRadius))
             {
                 crop = null; return;
             }
@@ -216,6 +217,7 @@ namespace Flocks
                 speedNow = walkSpeed; SetAnim("walk");
                 return;
             }
+            if (Math.Abs(pos.Y - crop.Y) > 1.5) { crop = null; return; }   // over it or under it, not at it: no reach
             if (cropTime < 0) cropTime = 0;
             SetAnim("eat");
             if ((cropTime += dt) >= PeckSeconds)
@@ -250,11 +252,16 @@ namespace Flocks
             if (cropBusy.Count > 512) foreach (var k in new List<long>(cropBusy.Keys)) if (cropBusy[k] < now) cropBusy.Remove(k);
         }
 
+        /// <summary>Something over the crop keeps the rain off it (a greenhouse, a barn): a crow can't get at it. The rain
+        /// map's top is the crop or its farmland when the crop is open to the sky. Without this a crow landed on a
+        /// greenhouse's roof, right over a crop, and ate it through the glass.</summary>
+        public static bool UnderCover(IBlockAccessor ba, BlockPos crop) => ba.GetRainMapHeightAt(crop.X, crop.Z) > crop.Y;
+
         /// <summary>A crop's growth stage (its code's last part), or 0 for anything that isn't a crop.</summary>
         private static int Stage(Block b) => b?.CropProps != null && int.TryParse(b.LastCodePart(), out int s) ? s : 0;
 
         /// <summary>
-        /// The nearest crop within raidRange, not near a scarecrow nor in an abandoned area.
+        /// The nearest crop within raidRange, open to the sky, not near a scarecrow nor in an abandoned area.
         /// Farmland registers with vanilla's POIRegistry as an animal food source (hares and deer eat crops too); its
         /// position is the crop's block. WalkPois leaves out the last chunk column of its range, so ask for a chunk more
         /// and filter here.
@@ -274,7 +281,7 @@ namespace Flocks
                 double d = Math.Sqrt((p.X - me.X) * (p.X - me.X) + (p.Z - me.Z) * (p.Z - me.Z));
                 if (d > raidRange || d >= bestD) return true;
                 var at = new BlockPos((int)Math.Floor(p.X), (int)Math.Floor(p.Y), (int)Math.Floor(p.Z));
-                if (Stage(ba.GetBlock(at)) < 1) return true;
+                if (Stage(ba.GetBlock(at)) < 1 || UnderCover(ba, at)) return true;
                 if (cropBusy.TryGetValue(CropKey(at), out double until) && until > now) return true;   // another crow is on it
                 if (Scarecrows.Protects(dummies, p.X, p.Z, Cfg.ScarecrowRadius) || FlockRegistry.Instance?.IsAbandoned(p.X, p.Z) == true) return true;
                 best = at; bestD = d;
